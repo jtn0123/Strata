@@ -4,11 +4,13 @@ import argparse
 from datetime import datetime, timezone
 import fcntl
 import json
-import statistics
 
 from benchmark import run
+from benchmark_metrics import metrics, change
+from comparison_evidence import validate_runs
 from check_memory import assert_no_model_server, print_snapshot, snapshot
-from engines import verify_engine
+from engines import sha256, verify_engine
+from verify_q2 import validate_proof
 from lab import ROOT
 
 ORDER = ("baseline", "q2-masked", "q2-masked", "baseline")
@@ -18,16 +20,22 @@ def settings(engine, label, predict=512, repeats=3):
     return argparse.Namespace(model="flash", label=label, engine=engine, context=4096,
         batch=512, ubatch=512, cache_type="f16", spec="none", draft=3, draft_placement="gpu",
         draft_model="mtp", threads=8, temperature=0.6, extended_checks=True, repeats=repeats,
-        warmups=1, predict=predict, prompts=[512, 2048])
+        warmups=1, predict=predict, prompts=[512, 2048], require_quiet_host=True,
+        require_normal_pressure=True, minimum_available_bytes=1024**3)
 
 
 def compare(records):
+    validate_runs(records)
     if len(records) != len(ORDER) or any(record["status"] != "passed" for record in records):
         raise ValueError("Comparison requires four completed runs with passing answer checks")
     if [record["settings"]["engine"] for record in records] != list(ORDER):
         raise ValueError("Comparison must preserve baseline/candidate/candidate/baseline order")
     reference = {k: v for k, v in records[0]["settings"].items() if k not in ("label", "engine")}
     for record in records:
+        expected = vars(settings(record["settings"]["engine"], record["settings"]["label"],
+                                 reference["predict"], reference["repeats"]))
+        if record["settings"] != expected:
+            raise ValueError("Q2 settings differ from the frozen workload plan")
         if any(record.get(key) != records[0].get(key) for key in ("model", "runtime")):
             raise ValueError("Model identity or pinned runtime changed between runs")
         if {k: v for k, v in record["settings"].items() if k not in ("label", "engine")} != reference:
@@ -45,15 +53,10 @@ def compare(records):
             raise ValueError("Prompt tokens differ between runs")
         if any(case["output_tokens"] != reference["predict"] for items in cases.values() for case in items):
             raise ValueError("Output lengths differ between runs")
-        metrics = {engine: {name: statistics.median(case[name] for case in items)
-                            for name in ("generation_tok_s", "prompt_tok_s", "ttft_s", "wall_s")}
-                   for engine, items in cases.items()}
-        before, after = metrics["baseline"], metrics["q2-masked"]
+        rates = {engine: metrics(items) for engine, items in cases.items()}
+        before, after = rates["baseline"], rates["q2-masked"]
         summaries.append({"prompt_tokens": length, "baseline": before, "q2-masked": after,
-            "generation_increase_percent": 100 * (after["generation_tok_s"] / before["generation_tok_s"] - 1),
-            "prompt_increase_percent": 100 * (after["prompt_tok_s"] / before["prompt_tok_s"] - 1),
-            "ttft_reduction_percent": 100 * (1 - after["ttft_s"] / before["ttft_s"]),
-            "total_time_reduction_percent": 100 * (1 - after["wall_s"] / before["wall_s"])})
+            **change(before, after)})
     return summaries
 
 
@@ -86,10 +89,16 @@ def render_report(record):
 
 def execute_plan(args):
     engines = {engine: verify_engine(engine) for engine in set(ORDER)}
+    tester_hash = sha256(ROOT / engines["q2-masked"]["directory"] / "build/bin/test-backend-ops")
     proofs = sorted((ROOT / "bench/features").glob("*-q2-metal/checks.json"))
-    proof = next((path for path in reversed(proofs) if
-                  (saved := json.loads(path.read_text())).get("status") == "passed" and
-                  saved["engine"] == engines["q2-masked"]), None)
+    proof = None
+    for path in reversed(proofs):
+        try:
+            validate_proof(json.loads(path.read_text()), engines["q2-masked"], tester_hash)
+        except (ValueError, OSError):
+            continue
+        proof = path
+        break
     if proof is None:
         raise RuntimeError("Run scripts/verify_q2.py for this exact candidate build before benchmarking")
     assert_no_model_server()
@@ -102,6 +111,9 @@ def execute_plan(args):
     try:
         for index, engine in enumerate(ORDER, 1):
             assert_no_model_server()
+            if verify_engine(engine) != engines[engine] or sha256(
+                    ROOT / engines["q2-masked"]["directory"] / "build/bin/test-backend-ops") != tester_hash:
+                raise RuntimeError("Engine or correctness tester changed before a benchmark launch")
             result = run(settings(engine, f"q2-{index}-{engine}", args.predict, args.repeats))
             records.append(result)
             record["runs"].append({"run_id": result["run_id"], "engine": engine,

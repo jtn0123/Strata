@@ -22,7 +22,7 @@ vendor trees are not in the repository; the lab's pinned tools fetch them.
 
 ## Where things are
 
-- **What runs now, and how fast:** [macos/lab/README.md](macos/lab/README.md#current-status--october-14-2026),
+- **What runs now, and how fast:** [macos/lab/README.md](macos/lab/README.md#current-status--october-16-2026),
   each number with the workload it was measured on.
 - **Every experiment, kept or dropped, and when to try it again:**
   [the experiment ledger](macos/lab/bench/EXPERIMENT-LEDGER.md).

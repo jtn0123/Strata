@@ -11,18 +11,16 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import benchmark_q2
 import engines
+from test_legacy_comparisons import q2_records
 
 
 class ComparisonTests(unittest.TestCase):
     def records(self):
-        records = []
-        for index, engine in enumerate(benchmark_q2.ORDER):
-            args = benchmark_q2.settings(engine, f"test-{index}", repeats=1)
-            candidate = engine == "q2-masked"
-            cases = [{"prompt_tokens": n, "prompt_sha256": f"same-{n}", "output_tokens": 512,
-                      "generation_tok_s": 50 if candidate else 40, "prompt_tok_s": 750 if candidate else 600,
-                      "ttft_s": 0.8 if candidate else 1.0, "wall_s": 8 if candidate else 10} for n in args.prompts]
-            records.append({"settings": vars(args), "status": "passed", "cases": cases, "memory": {"guard": None}})
+        records = q2_records()
+        for record in records:
+            candidate = record['settings']['engine'] == 'q2-masked'
+            for case in record['cases']:
+                case.update(ttft_s=.8 if candidate else 1, wall_s=8 if candidate else 10)
         return records
 
     def test_default_does_not_load_or_benchmark(self):

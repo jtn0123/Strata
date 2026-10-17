@@ -1,5 +1,7 @@
 # Codebase Grade Report
 
+**October 16 follow-up:** the [background-safe pass](../bench/research/20261016-background-safe/REPORT.md) implements the remaining older-tool D3–D7 contracts with offline and tiny-process regressions. The prospective N15 sampling analyzer and prefetch patch are preparation only. The grades and original audit evidence below remain dated October 14; no regrade or new model/GPU performance result is claimed.
+
 **Project:** Strata — maintained Mac app, runtime and inference lab
 **Audited:** 2026-10-14
 **Source:** `e460a0f14491dbc3a13d79398b31936bf21e6049`

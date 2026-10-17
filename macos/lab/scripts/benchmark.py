@@ -361,6 +361,7 @@ def run(args: argparse.Namespace) -> JSONDict:
                     getattr(args, "swap_guard_bytes", 2 * 1024**3),
                     getattr(args, "minimum_available_bytes", 384 * 1024**2),
                     baseline=launch_baseline,
+                    require_normal_pressure=getattr(args, "require_normal_pressure", False),
                 )
                 monitor.thread.start()
             record = receipt.record

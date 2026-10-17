@@ -1,0 +1,98 @@
+diff --git a/src/llama-mmap.cpp b/src/llama-mmap.cpp
+--- a/src/llama-mmap.cpp
++++ b/src/llama-mmap.cpp
+@@ -66,6 +66,7 @@
+ struct m5_advise_config {
+     m5_advise_mode mode  = m5_advise_mode::off;
+     int            trace = 0;
++    bool       cold_only = false;
+ };
+
+ const m5_advise_config & m5_advise() {
+@@ -79,6 +80,8 @@
+         } else if (mode && *mode && strcmp(mode, "0") != 0) {
+             LLAMA_LOG_WARN("lab: unknown GGML_M5_LAB_ADVISE '%s'; lazy-row advice stays off\n", mode);
+         }
++        const char * cold = getenv("GGML_M5_LAB_ADVISE_COLD_ONLY");
++        c.cold_only = cold && strcmp(cold, "1") == 0;
+         const char * trace = getenv("GGML_M5_LAB_ADVISE_TRACE");
+         c.trace = trace ? std::clamp(atoi(trace), 0, 2) : 0;
+         if (c.mode != m5_advise_mode::off || c.trace) {
+@@ -1059,19 +1062,58 @@
+     int64_t check_us = 0;
+     const size_t cold_before = config.trace ? not_resident(check_us) : 0;
+
++    // Source-only follow-up to N02. Residency is a momentary hint: a page evicted after
++    // this check still follows the unchanged demand-fault path. Failed mincore calls
++    // retain the original span, so checking residency cannot suppress all advice on error.
++    // The existing 256 MiB cap bounds the byte map and the maximum number of output spans.
++    std::vector<std::pair<uintptr_t, uintptr_t>> cold_spans;
++    const auto * advice_spans = &spans;
++    size_t filter_failures = 0;
++    int64_t filter_us = 0;
++    if (config.cold_only && config.mode != m5_advise_mode::off) {
++        const int64_t filter_begin = ggml_time_us();
++        std::vector<char> resident;
++        for (const auto & span : spans) {
++            resident.resize((span.second - span.first) / page);
++            if (mincore((caddr_t) span.first, span.second - span.first, resident.data()) != 0) {
++                cold_spans.push_back(span);
++                ++filter_failures;
++                continue;
++            }
++            uintptr_t run_begin = 0;
++            bool in_run = false;
++            for (size_t i = 0; i < resident.size(); ++i) {
++                const uintptr_t at = span.first + i * page;
++                const bool cold = (resident[i] & MINCORE_INCORE) == 0;
++                if (cold && !in_run) {
++                    run_begin = at;
++                    in_run = true;
++                } else if (!cold && in_run) {
++                    cold_spans.emplace_back(run_begin, at);
++                    in_run = false;
++                }
++            }
++            if (in_run) {
++                cold_spans.emplace_back(run_begin, span.second);
++            }
++        }
++        advice_spans = &cold_spans;
++        filter_us = ggml_time_us() - filter_begin;
++    }
++
+     const int64_t t_advice = ggml_time_us();
+     size_t failures = 0;
+     size_t outside  = 0;
+     int first_errno = 0;
+     if (config.mode == m5_advise_mode::madvise) {
+-        for (const auto & span : spans) {
++        for (const auto & span : *advice_spans) {
+             if (madvise((void *) span.first, span.second - span.first, MADV_WILLNEED) != 0) {
+                 first_errno = failures++ ? first_errno : errno;
+             }
+         }
+     } else if (config.mode == m5_advise_mode::rdadvise) {
+         std::lock_guard<std::mutex> lock(m5_lazy_mutex);
+-        for (const auto & span : spans) {
++        for (const auto & span : *advice_spans) {
+             const m5_lazy_mapping * mapping = nullptr;
+             for (const auto & m : m5_lazy_mappings) {
+                 if (m.begin <= span.first && span.first < m.end) {
+@@ -1100,6 +1142,16 @@
+     if (failures) {
+         LLAMA_LOG_WARN("lab: %zu lazy-row advice calls failed, the first with %s\n", failures, strerror(first_errno));
+     }
++    if (config.trace && config.cold_only && config.mode != m5_advise_mode::off) {
++        size_t advised_bytes = 0;
++        for (const auto & span : *advice_spans) {
++            advised_bytes += span.second - span.first;
++        }
++        fprintf(stderr, "M5_ADVISE_FILTER {\"requested_pages\":%zu,\"advised_pages\":%zu,"
++                "\"filter_us\":%" PRId64 ",\"filter_failures\":%zu}\n",
++                bytes / page, advised_bytes / page, filter_us, filter_failures);
++    }
++
+     if (config.trace) {
+         const long cold_after = config.trace >= 2 && config.mode != m5_advise_mode::off ? (long) not_resident(check_us) : -1;
+         fprintf(stderr, "M5_ADVISE {\"t_us\":%" PRId64 ",\"mode\":\"%s\",\"rows\":%zu,\"spans\":%zu,\"pages\":%zu,"

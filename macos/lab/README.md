@@ -2,7 +2,7 @@
 
 Local, measured experiments for an Apple M5 Pro with 48 GiB unified memory. This workspace keeps Strata's existing Mac interface and uses a revision-pinned native llama.cpp Metal server behind it. All inference stays on the Mac.
 
-## Current status — October 14, 2026
+## Current status — October 16, 2026
 
 Three maintained launchers run the full Qwen3.8-Flash-Next Q2_0 model on the `m5-small-stack` engine with the packed shared Q3 helper: MTP depth three, mixed helper placement, eight helper CPU workers, Tensor API, F16 KV cache and 4K context. [Adoption decisions and validation](bench/PERMANENT-PROFILES.md).
 
@@ -36,6 +36,10 @@ The 60 TPS code result is a fixed-length answer to a short prompt. The 87–88 T
 - October 13: [prompt chunks (E05)](bench/research/20261013-prompt-chunks/REPORT.md), [Long Documents mode](bench/research/20261013-long-documents-mode/REPORT.md) and the [bug and polish pass](bench/research/20261013-bug-polish/REPORT.md).
 - October 10: [P07 validation and rollout](bench/results/20261010-small-gains-stack/REPORT.md).
 - Every decision, failure and retry condition: [experiment decision ledger](bench/EXPERIMENT-LEDGER.md).
+
+### Background preparation — October 16
+
+[The background-safe pass](bench/research/20261016-background-safe/REPORT.md) hardens the older Q2 and helper-tuning comparisons and the helper app verifier. It adds a prospective repeated-bracket N15 analyzer and a separate, uncompiled prefetch candidate. These are preparation and reliability changes; model speeds above retain their original measurement dates. Fresh-directory provisioning, native candidate builds and model/GPU qualification remain to be done.
 
 ### Next experiment queue
 
@@ -225,7 +229,7 @@ To reproduce the separate tuning sweeps, first print their plans, then add `--ru
 .venv/bin/python scripts/benchmark_tuning.py --axis depth
 .venv/bin/python scripts/benchmark_tuning.py --axis threads
 # Functional app checks load the model; these timings are not speed results:
-.venv/bin/python scripts/verify_helper_tuning.py
+.venv/bin/python scripts/verify_helper_tuning.py --run
 ```
 
 `--draft-threads N` changes the helper's generation and input-processing workers; the main model stays at eight CPU threads. The measured depth profiles use eight helper workers. Thread and depth gains are separate experiments and must not be added together.
@@ -237,14 +241,14 @@ The separate few-row dense Metal experiment combines the existing shared helper 
 .venv/bin/python scripts/verify_mma.py
 .venv/bin/python scripts/trace_mma.py
 .venv/bin/python scripts/benchmark_mma.py
-.venv/bin/python scripts/verify_helper_tuning.py --engine mtp-mma
+.venv/bin/python scripts/verify_helper_tuning.py --run --engine mtp-mma
 ```
 
 The writing upgrade improves short synthetic generation 11.5% over this suite's freshly remeasured prior one-token profile; it changes both the kernel and prediction depth. The kernel alone improves three-token writing/code roughly 17%. The four-token cached comparison improves output speed 20.0% and complete reply time 11.1%. Twelve speed passes pass 360 answer checks with zero new swap; all 27 real app checks and 1,076 synthetic GPU math checks pass. These are focused checks, not a broad model-quality evaluation. [Full measurements and limits](bench/METAL-MMA.md).
 
 ## History
 
-Dated checkpoint summaries, newest first. Each describes the lab on its own date; the current settings and queue are in [Current status](#current-status--october-14-2026). Failed and parked results stay in the [experiment decision ledger](bench/EXPERIMENT-LEDGER.md).
+Dated checkpoint summaries, newest first. Each describes the lab on its own date; the current settings and queue are in [Current status](#current-status--october-16-2026). Failed and parked results stay in the [experiment decision ledger](bench/EXPERIMENT-LEDGER.md).
 
 **October 10, 2026 — P07 adopted.** [P07 is validated and installed in the normal launcher](bench/results/20261010-small-gains-stack/REPORT.md). Its prior independent confirmation adds +0.61% code/+0.79% prose generation over the direct-copy profile. New longer-prompt and 32-token answer safety checks pass; 12 full-model launches, 312 answer/cache checks and 192 exact output signatures have zero new swap. The actual Strata API passes 16 English answer checks plus streaming and clean shutdown. W02 adds +0.58–0.71% TPS but exceeds the declared 10 ms startup ceiling on prose, so stacking remains untested. Double-click `Start Strata.command` for P07; `Start Strata - Original Baseline.command` restores the earlier profile. No model server is left running.
 

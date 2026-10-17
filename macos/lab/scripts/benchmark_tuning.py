@@ -9,6 +9,7 @@ import threading
 import psutil
 
 from benchmark import run
+from comparison_evidence import validate_runs
 from benchmark_shared import settings as shared_settings
 from benchmark_vocab import change, metrics
 from check_memory import assert_no_model_server, print_snapshot, snapshot
@@ -21,10 +22,14 @@ def settings(axis, value, label, base_depth=2, base_threads=8, repeats=2):
     args.comparison_profile = str(value)
     args.draft = value if axis == "depth" else base_depth
     args.draft_threads = value if axis == "threads" else base_threads
+    args.require_quiet_host = True
+    args.require_normal_pressure = True
+    args.minimum_available_bytes = 1024**3
     return args
 
 
 def compare(records, order, axis, base_depth=2, base_threads=8, repeats=2):
+    validate_runs(records, cached=True)
     if len(records) != len(order) or any(r["status"] != "passed" for r in records):
         raise ValueError("Every planned run and its answer checks must pass")
     for record, value in zip(records, order):

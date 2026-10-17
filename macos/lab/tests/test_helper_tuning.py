@@ -7,28 +7,12 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import benchmark_tuning
+from test_legacy_comparisons import tuning_records
 
 
 class TuningTests(unittest.TestCase):
     def records(self):
-        order = (2, 1, 1, 2)
-        records = []
-        for index, value in enumerate(order):
-            args = benchmark_tuning.settings("depth", value, str(index), repeats=1)
-            rate = 50 if value == 1 else 40
-            cases = [{"workload": "synthetic", "prompt_tokens": n, "prompt_sha256": str(n),
-                      "output_tokens": 128, "generation_tok_s": rate, "prompt_tok_s": 600,
-                      "ttft_s": 1, "wall_s": 128 / rate + 1,
-                      "response": {"final": {"timings": {}}}} for n in (512, 2048)]
-            cached = [{"history_budget": n, "warmup": False, "prompt_sha256": str(n),
-                       "ttft_s": 0.25, "wall_s": 0.25 + 24 / rate,
-                       "native_timings": {"predicted_per_second": rate, "prompt_per_second": 600}}
-                      for n in (512, 2048)]
-            records.append({"settings": vars(args), "status": "passed", "cases": cases,
-                            "cached_cases": cached, "checks": [{"passed": True}], "memory": {"guard": None},
-                            **{k: {"same": True} for k in
-                               ("model", "runtime", "draft_model", "selected_engine", "actual_sources")}})
-        return records, order
+        return tuning_records()
 
     def test_matched_percentages_use_the_current_control(self):
         records, order = self.records()
