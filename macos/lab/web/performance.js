@@ -106,6 +106,7 @@
     const bits = [
       ["Available RAM", valid(memory.available_bytes) ? `${gb(memory.available_bytes)} GiB` : missing],
       ["Model RSS", valid(memory.model_rss_bytes) ? `${gb(memory.model_rss_bytes)} GiB` : "Not reported"],
+      ["Model footprint", valid(memory.model_footprint_bytes) ? `${gb(memory.model_footprint_bytes)} GiB` : "Not reported"],
       ["System swap", valid(memory.swap_used_bytes) ? `${gb(memory.swap_used_bytes, 2)} GiB` : missing],
       ["New swap this run", valid(memory.new_swap_bytes) ? `${gb(memory.new_swap_bytes, 2)} GiB` : "Not reported"],
       ["Memory pressure", pressure],

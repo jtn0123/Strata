@@ -9,6 +9,7 @@ from typing import NotRequired, Protocol, TypedDict
 
 import psutil
 from lab import request
+from process_memory import ProcessMemory, read_process_memory
 
 
 class OwnedProcess(Protocol):
@@ -42,6 +43,7 @@ class MemorySample(TypedDict):
     system_disk_read_bytes: int | None
     system_disk_write_bytes: int | None
     pressure_level: NotRequired[int]
+    process_memory: NotRequired[ProcessMemory]
 
 
 class MemorySummary(TypedDict):
@@ -65,6 +67,9 @@ class MemorySummary(TypedDict):
     system_disk_read_bytes: int | None
     sampling_interval_s: float
     note: str
+    process_footprint_samples: NotRequired[int]
+    peak_process_footprint_bytes: NotRequired[int | None]
+    process_lifetime_peak_footprint_bytes: NotRequired[int | None]
 
 
 class Monitor:
@@ -110,6 +115,9 @@ class Monitor:
             self.initial_swap,
         )
         self.sample_count, self.live_samples = 0, 0
+        self.footprint_samples = 0
+        self.peak_footprint: int | None = None
+        self.lifetime_peak_footprint: int | None = None
         self.monitor_error: str | None = None
         self.start = time.monotonic()
         self.thread = threading.Thread(target=self.run, daemon=True)
@@ -142,6 +150,14 @@ class Monitor:
             "system_disk_read_bytes": io.read_bytes if io else None,
             "system_disk_write_bytes": io.write_bytes if io else None,
         }
+        if mem is not None:
+            observed = read_process_memory(self.process.pid)
+            sample["process_memory"] = observed
+            footprint = observed["footprint_bytes"]
+            if footprint is not None:
+                self.footprint_samples += 1
+                self.peak_footprint = max(self.peak_footprint or 0, footprint)
+                self.lifetime_peak_footprint = observed["lifetime_peak_footprint_bytes"]
         if self.require_normal_pressure:
             level = self.read_pressure_level()
             sample["pressure_level"] = level
@@ -252,6 +268,9 @@ class Monitor:
             "child_exited": self.process.poll() is not None,
             "launch_baseline": self.launch_baseline,
             "peak_rss_bytes": self.peak_rss,
+            "process_footprint_samples": self.footprint_samples,
+            "peak_process_footprint_bytes": self.peak_footprint,
+            "process_lifetime_peak_footprint_bytes": self.lifetime_peak_footprint,
             "minimum_available_bytes": self.minimum_available,
             "peak_swap_bytes": self.peak_swap,
             "swap_growth_bytes": max(0, self.peak_swap - self.initial_swap),
@@ -268,7 +287,8 @@ class Monitor:
             if first_read is not None and latest_read is not None
             else None,
             "sampling_interval_s": 0.25,
-            "note": "RSS is not total Metal memory. Disk counters include all system activity. See native allocation log and vm_stat.",
+            "note": "RSS and footprint overlap; do not add them. Footprint can omit clean mapped model pages. "
+            "Neither is total Metal memory. Compression is unreported. Disk counters include all system activity.",
         }
 
 

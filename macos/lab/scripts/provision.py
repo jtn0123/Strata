@@ -8,6 +8,7 @@ import shutil
 import subprocess
 
 from engines import LOCAL_HTTP_ONLY_FLAG, external_library_status, verify_engine, write_receipt
+from setup_preflight import print_plan as setup_plan
 
 ROOT = Path(__file__).resolve().parents[1]
 LAB_PYTHON = ".venv/bin/python"
@@ -47,10 +48,15 @@ def preflight():
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--jobs", type=int, default=1)
-    ap.add_argument("--check-only", action="store_true", help="Validate existing checkouts/Python and receipt; no installs or builds")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--check-only", action="store_true", help="Validate existing checkouts/Python and receipt; no installs or builds")
+    mode.add_argument("--plan", action="store_true", help="Read-only metadata/dependency/size checks; no tools executed or model hashes read")
     ap.add_argument("--local-http-only", action="store_true", help="Fresh-directory policy: disable optional OpenSSL/HTTPS support")
     args = ap.parse_args(argv)
     if not 1 <= args.jobs <= 2: ap.error("Use one or two build workers")
+    if args.plan:
+        if not setup_plan(ROOT): raise SystemExit(1)
+        return
     runtime = preflight()
     if args.check_only:
         status = external_library_status(verify_engine("baseline"))

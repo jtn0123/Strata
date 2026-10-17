@@ -61,6 +61,20 @@ class PerformanceTests(unittest.TestCase):
         self.assertEqual(result['swap_used_bytes'],50)
         self.assertEqual(result['new_swap_bytes'],10)
         self.assertEqual(result['pressure_level'],2)
+        self.assertIsNone(result['model_footprint_bytes'])
+        self.assertIsNone(result['model_compressed_bytes'])
+
+    def test_process_footprint_is_exported_separately_from_rss_and_swap(self):
+        sample = dict(rss_bytes=12, process_memory=dict(footprint_bytes=20,
+            lifetime_peak_footprint_bytes=30, compressed_bytes=None))
+        with patch.object(perf.psutil, 'virtual_memory', return_value=SimpleNamespace(available=100,total=256)), \
+             patch.object(perf.psutil, 'swap_memory', return_value=SimpleNamespace(used=50)), \
+             patch.object(perf, 'guard_sample', return_value=sample):
+            result=perf.resources({})
+        self.assertEqual(result['model_rss_bytes'], 12)
+        self.assertEqual(result['model_footprint_bytes'], 20)
+        self.assertEqual(result['model_lifetime_peak_footprint_bytes'], 30)
+        self.assertIsNone(result['model_compressed_bytes'])
 
     def test_service_retains_existing_metrics_and_filters_private_config(self):
         class Mock: pass

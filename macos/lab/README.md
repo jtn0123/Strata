@@ -43,6 +43,8 @@ The 60 TPS code result is a fixed-length answer to a short prompt. The 87–88 T
 
 [The October 16 upstream refresh](bench/research/20261016-upstream-refresh/REPORT.md) compares six current repositories with the pinned Mac stack. It ranks checkpoint reuse, a new Metal HC gate fusion, router work and native-process memory observation, and records missing tool/Responses API support. These are source-reviewed leads; no candidate was built or adopted during the refresh.
 
+[The lightweight integration pass](bench/research/20261016-safe-integration/REPORT.md) adds optional native-process footprint observations to the monitor/metrics panel and a read-only setup plan. RSS and footprint overlap; neither is total model memory, and process compression remains unreported. A disconnected Responses request converter and two independent engine patches are prepared for later qualification. The live server and normal model profiles were not restarted or changed.
+
 ### Next experiment queue
 
 As of October 14, model and GPU runs are authorized by the user, one at a time in this order.
@@ -104,6 +106,8 @@ No login service or system-wide Python packages are installed. Native and Strata
 These commands rebuild what `Start Strata.command` needs on a fresh clone, in order. They compile native code on the CPU and download or transform model files; none of them loads a model. Starting the app afterwards is the first step that runs the model on the GPU. [The preparation recipe](bench/M5-PREPARATION-RECIPE.md) explains each step, the optional diagnostic engines and what has not yet been checked in a fresh directory.
 
 Prerequisites: native ARM64 macOS, Apple's Command Line Tools, Git, `curl`, `uv` and Python 3.12. The build embeds Metal source for runtime compilation, so the standalone Metal compiler is not required. This does not establish that every optional Metal 4 tensor optimization is enabled.
+
+For a lightweight check while the Mac is busy, run `.venv/bin/python scripts/provision.py --plan` with an existing Python 3.12 environment. It checks small configuration/patch/lock files, installed package versions and model file sizes. It prints JSON and never installs, builds, downloads, launches a server or hashes model contents. Missing assets/dependencies are warnings; invalid configuration or size mismatches fail. A passing plan always reports `ready_to_launch: false`; use the existing `--check-only` for strict source/build-receipt validation. Fresh provisioning still needs a separate build window.
 
 <!-- default-profile-chain -->
 ```sh

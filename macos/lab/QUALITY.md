@@ -7,7 +7,7 @@ third-party/evidence/test classification stays intact.
 
 ## Enforced checks
 
-`config/quality_modules.json` defines 37 maintained Python targets. The checker
+`config/quality_modules.json` defines 43 maintained Python targets. The checker
 requires that scope to match mypy, validates that paths stay in Mac scripts, and
 rejects missing modules and escaping symlinks. The targets include the active
 editing, prompt-chunk and N00 prompt-operation drivers, the N00 native-log parser
@@ -19,9 +19,15 @@ the runtime-profile verifier and their shared `trial_support.py` launch/response
 helpers, and `api_requests.py`, the chat request contract checked before the pinned API shell. Critical syntax/undefined-name checks
 still cover all lab scripts and tests, including older experiment drivers.
 
+The October 16 additions include the shared comparison evidence, qualification
+sampling and helper verifier, plus optional PID footprint observation in
+`process_memory.py`, read-only setup planning in `setup_preflight.py` and the
+disconnected experimental request converter in `responses_contract.py`. These
+last three have 100% guarded line/branch coverage. Their tests do not load a model.
+
 The fuller Ruff gate uses `E4,E7,E9,F,B,UP,C4,ISC,PIE,RET,PLW,C90`, with cyclomatic
 complexity at most 10. The pinned formatter uses Python 3.12 and 120-column
-wrapping. Mypy requires complete function signatures across all 37 targets;
+wrapping. Mypy requires complete function signatures across all 43 targets;
 21 enable the additional strict checks listed in `config/mypy.ini`. Named types
 cover model/build receipts, launch configuration, memory policy/process snapshots,
 metric evidence and workload callbacks. Dynamic JSON/vendor interfaces retain
@@ -42,7 +48,9 @@ JavaScript's private containing IIFEs include nested helpers; their physical spa
 is not claimed as an 80-line pass. Named UI helpers and complexity are measured
 separately.
 
-Focused Python branch coverage has its own measured baseline and freshness gate:
+Focused Python branch coverage has its own measured baseline and freshness gate.
+The October 16 integration pass preserves every existing per-file floor and the
+94% line / 88% branch aggregate floors while expanding to 43 modules. Earlier evidence:
 93.89% of lines and 87.35% of branches across the 37 targets in the N15
 qualification pass, with aggregate floors of 93%/87%. The N00b segment-timer pass
 re-recorded every module's counts; some had not been refreshed since earlier changes. Floors are the

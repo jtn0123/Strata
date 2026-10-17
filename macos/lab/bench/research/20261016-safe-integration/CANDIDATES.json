@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "status": "source-only-uncompiled",
+  "base_engine": "m5-small-stack",
+  "base_revision": "d81235049384534c167caea52b85a694f6103d14",
+  "base_patch_sha256": "5249164949d0757c16bdc9fa92f61a9f20859fb5fabc3254650e95024458dac0",
+  "license_file": "patches/LLAMA-LICENSE.txt",
+  "independent_candidates": true,
+  "default_changed": false,
+  "candidates": [
+    {
+      "name": "checkpoint-reuse",
+      "status": "source-only-uncompiled",
+      "patch": "checkpoint-reuse.patch",
+      "patch_sha256": "d22db2da261e01d6feda0895c1d88cf4558fba3b16e06dbf1bbda4f1f2a9a715",
+      "upstream_url": "https://github.com/ggml-org/llama.cpp/pull/30683",
+      "upstream_head": "aea631747092bdc6422d1462cb609647b104b4a5",
+      "upstream_state_at_review": "open",
+      "adaptation": "Upstream logic unchanged; diff regenerated against the kept source.",
+      "files": {
+        "tools/server/server-context.cpp": {
+          "before_sha256": "7309e8b68c686ba1cf8f3b907d9b79587e2b714e58e37b04b259a781d6469930",
+          "after_sha256": "f99c625c7eb9c17d8e8cbe3a1d8e34fdba7bc4215975aec93c7b8393e915f155"
+        }
+      },
+      "apply_check": true,
+      "reverse_apply_check": true,
+      "builds_run": false,
+      "gpu_tests_run": false,
+      "models_loaded": false,
+      "registered_engine": false
+    },
+    {
+      "name": "hc-gate-fusion",
+      "status": "source-only-uncompiled",
+      "patch": "hc-gate-fusion.patch",
+      "patch_sha256": "897253f9df995ec69465dee0c702ac909d4d6e1a253a9cc3dab3bc0da11a6748",
+      "upstream_url": "https://github.com/ggml-org/llama.cpp/pull/30680",
+      "upstream_head": "0df3a2db84655f928f1f3741d140042a364f6d18",
+      "upstream_state_at_review": "open",
+      "adaptation": "Moved the new ops_hc_post_gate declaration below the kept ops_moe_reduce_10 declaration; no upstream logic changed.",
+      "files": {
+        "ggml/src/ggml-metal/ggml-metal-device.cpp": {
+          "before_sha256": "b5e024c40ef955296d231316092e485185e351f350a65499a1446b208f3116b5",
+          "after_sha256": "f110ec842a9e4d90688bc335e078937fe85d449aec35f06bbab3e85d1c314f26"
+        },
+        "ggml/src/ggml-metal/ggml-metal-device.h": {
+          "before_sha256": "68c9ec2b40285749f87ec7ab70cce428ac5207f7bef1cf51fc48f25483761b0c",
+          "after_sha256": "1132b6dc492bbe4702791821795f9634e2c17e648ea94863a3064fcaaaa74d9b"
+        },
+        "ggml/src/ggml-metal/ggml-metal-fusion.cpp": {
+          "before_sha256": "49a535470d6c3fc17fe1c2ce5b75f51f4d191d4987a0927953d534dc92eba05f",
+          "after_sha256": "d3e9b7dbadc30f1b1dccd96dccd19618a82862a52c89da7df80c230e8988b974"
+        },
+        "ggml/src/ggml-metal/ggml-metal-fusion.h": {
+          "before_sha256": "39eab890d2e1344cae6315969a4014d771834caf80f48d7a50792824c0ec1796",
+          "after_sha256": "bbb45e5a07c1d5be2a86023e512a269e94daf806e15b1e155de9a79c4201b04b"
+        },
+        "ggml/src/ggml-metal/ggml-metal-impl.h": {
+          "before_sha256": "0c9a70f808b51f6124e2943ed57c4b87bc7c0d09c293dc992a65d3dafa591bb3",
+          "after_sha256": "45da4a4db5cdcc267c78cdb1a08f15eff2bc13d3de29efff60a9e20582e63275"
+        },
+        "ggml/src/ggml-metal/ggml-metal-ops.cpp": {
+          "before_sha256": "9c3ed1f674c18319982a8f01cb9f8b4ae29a58a65783c845eac3989d6780c09d",
+          "after_sha256": "385b9fae9d9c14f93931a1799285d402d559f696b738ea32d51569d48b6add6c"
+        },
+        "ggml/src/ggml-metal/ggml-metal-ops.h": {
+          "before_sha256": "984e70d07e35bdb76cac0fb7f582ba95d8650a22345102940a95ce59c7431e98",
+          "after_sha256": "17a3dd1987ea41a2f9e876f5d6880414bc05ba17a67859c167c10b0def956b79"
+        },
+        "ggml/src/ggml-metal/kernels/misc.metal": {
+          "before_sha256": "8169ba408031f6d953c2f0ced2ad9c8ee8152a22260526efc5fe3e243c1c74ea",
+          "after_sha256": "6867b583fafcbe7db5747776b3b181331fe6a6f9f2a934b58296586abe8ca9da"
+        },
+        "tests/fusion/MTL.csv": {
+          "before_sha256": "9c96468d3c09986fefb2a57057498913e16e3ff68c7f6e27841120b6e8ea9ae2",
+          "after_sha256": "899f410ba9432bdcc53ce5e1cc0ba0be9fa406576701d08f96e68a5ad26137b4"
+        }
+      },
+      "apply_check": true,
+      "reverse_apply_check": true,
+      "builds_run": false,
+      "gpu_tests_run": false,
+      "models_loaded": false,
+      "registered_engine": false
+    }
+  ]
+}

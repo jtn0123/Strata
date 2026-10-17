@@ -427,6 +427,21 @@ const withoutPerformance = (rows = []) => {
 };
 const resourceValues = (page) => page.document.getElementById('perf-resources').querySelectorAll('strong').map((value) => value.textContent);
 
+test('model footprint is displayed independently and cleared when the next sample omits it', async () => {
+  const page = installation();
+  scripts.forEach(page.execute);
+  const measured = metricsSample([], 'model');
+  measured.performance.resources.model_rss_bytes = 1024 ** 3;
+  measured.performance.resources.model_footprint_bytes = 2 * 1024 ** 3;
+  page.answer('/metrics', Response.json(measured));
+  await until(() => resourceValues(page)[2] === '2.0 GiB');
+  assert.equal(resourceValues(page)[1], '1.0 GiB');
+  assert.match(page.document.getElementById('perf-resources').textContent, /Model footprint/);
+  page.fire(isPoll);
+  page.answerLatest('/metrics', Response.json(metricsSample([], 'model')));
+  await until(() => resourceValues(page)[2] === 'Not reported');
+});
+
 test('whole metrics installation clears model readings when a sample has no performance block, then restores them', async () => {
   const page = installation();
   scripts.forEach(page.execute);
@@ -444,7 +459,7 @@ test('whole metrics installation clears model readings when a sample has no perf
   await until(() => text(page, 'perf-mode') === 'Performance data unavailable');
   for (const id of perfCards) assert.equal(text(page, id), '–', id);
   assert.equal(text(page, 'perf-generation-detail'), 'Not reported by this backend');
-  assert.deepEqual(resourceValues(page), Array(5).fill('Not reported'));
+  assert.deepEqual(resourceValues(page), Array(6).fill('Not reported'));
   assert.doesNotMatch(text(page, 'perf-settings'), /4K context|mock/);
   const cells = page.document.getElementById('req-body').querySelectorAll('td').map((cell) => cell.textContent);
   assert.deepEqual(cells.slice(1), ['Done', '64', '32', '–', '–', '–', '16'], 'current rows keep counts but no timings');

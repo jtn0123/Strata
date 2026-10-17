@@ -103,6 +103,8 @@ def guard_sample(
 def resources(config: Mapping[str, Any]) -> JSONDict:
     vm, swap = psutil.virtual_memory(), psutil.swap_memory()
     sample = guard_sample(config.get("monitor_file")) or {}
+    observed = sample.get("process_memory")
+    process = observed if isinstance(observed, dict) else {}
     initial = number(config.get("initial_swap_bytes"))
     return {
         "available_bytes": vm.available,
@@ -110,6 +112,9 @@ def resources(config: Mapping[str, Any]) -> JSONDict:
         "swap_used_bytes": swap.used,
         "new_swap_bytes": max(0, swap.used - initial) if initial is not None else None,
         "model_rss_bytes": number(sample.get("rss_bytes")),
+        "model_footprint_bytes": number(process.get("footprint_bytes")),
+        "model_lifetime_peak_footprint_bytes": number(process.get("lifetime_peak_footprint_bytes")),
+        "model_compressed_bytes": number(process.get("compressed_bytes")),
         "pressure_level": sample.get("pressure_level") if sample.get("pressure_level") in (1, 2, 4) else None,
     }
 
