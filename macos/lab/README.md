@@ -41,6 +41,8 @@ The 60 TPS code result is a fixed-length answer to a short prompt. The 87–88 T
 
 [The background-safe pass](bench/research/20261016-background-safe/REPORT.md) hardens the older Q2 and helper-tuning comparisons and the helper app verifier. It adds a prospective repeated-bracket N15 analyzer and a separate, uncompiled prefetch candidate. These are preparation and reliability changes; model speeds above retain their original measurement dates. Fresh-directory provisioning, native candidate builds and model/GPU qualification remain to be done.
 
+[The October 16 upstream refresh](bench/research/20261016-upstream-refresh/REPORT.md) compares six current repositories with the pinned Mac stack. It ranks checkpoint reuse, a new Metal HC gate fusion, router work and native-process memory observation, and records missing tool/Responses API support. These are source-reviewed leads; no candidate was built or adopted during the refresh.
+
 ### Next experiment queue
 
 As of October 14, model and GPU runs are authorized by the user, one at a time in this order.
